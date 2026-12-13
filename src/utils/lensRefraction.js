@@ -1,26 +1,23 @@
-// 光學斜角透鏡折射引擎（v20：Apple iOS 26 澄澈日光水晶感）
+// 光學斜角透鏡折射引擎（v20.1：高透亮水晶玻璃）
 // 原理：以圓角矩形 SDF 的解析梯度（表面法線）計算邊緣凸面斜角（bevel）折射，
-// 中心區域完全不位移以維持文字清晰，只在邊緣窄帶內產生平滑且銳利的光學彎折。
-// 同時支援 .glass-panel（面板）與 .glass-pill（縮放膠囊），取代舊版噪點波紋。
-// 僅 Chromium 支援 backdrop-filter: url(#svg-filter)，Safari / Firefox 自動走
-// CSS 的高透亮 backdrop-filter 退路。
-// 注意：預覽與匯出節點內沒有任何 .glass-* 元素，匯出 PNG 永遠不受影響。
+// 中心區域完全不位移以維持文字清晰，只在邊緣窄帶內產生明顯的光學彎折。
+// 降低 blur 至 2.5px / 1.5px，讓背景色彩與邊緣折射清晰可見，不糊成白卡。
 
 const PROFILES = {
   panel: {
-    band: 24, // 邊緣光學斜角寬度 px（窄而銳利，中心完全清澈）
-    scale: 28, // feDisplacementMap 最大位移強度
-    blur: 5, // 低霧度以維持晶透感
-    saturate: 1.85,
-    brightness: 1.05,
+    band: 28, // 邊緣光學斜角寬度 px
+    scale: 44, // 強化邊緣折射彎曲度，讓水晶厚度感一眼可見
+    blur: 2.5, // 極低霧度：維持清澈透明感
+    saturate: 1.75,
+    brightness: 1.03,
     contrast: 1.02,
   },
   pill: {
-    band: 14, // 膠囊曲率較緊，折射帶更集中
-    scale: 22,
-    blur: 3,
-    saturate: 1.9,
-    brightness: 1.06,
+    band: 16,
+    scale: 32,
+    blur: 1.5,
+    saturate: 1.85,
+    brightness: 1.04,
     contrast: 1.03,
   },
 };
@@ -35,13 +32,6 @@ function isChromium() {
   );
 }
 
-/**
- * 依據元素實際尺寸與圓角，用圓角矩形 SDF 的表面法線（analytical gradient）
- * 生成凸面斜角位移圖：
- * - R 通道：X 軸位移（128 = 0，>128 往右，<128 往左）
- * - G 通道：Y 軸位移（128 = 0，>128 往下，<128 往上）
- * 方向沿邊緣內法線，在圓角處自然徑向收斂，呈現真實打磨玻璃倒角的放大折射。
- */
 function buildBevelMap(w, h, r, bandPx) {
   let scale = 1;
   if (w * h > MAX_PIXELS) scale = Math.sqrt(MAX_PIXELS / (w * h));
@@ -81,7 +71,6 @@ function buildBevelMap(w, h, r, bandPx) {
 
       const i = (y * cw + x) * 4;
       if (inward >= band) {
-        // 中心完全無位移，維持最高銳利度
         d[i] = 128;
         d[i + 1] = 128;
         d[i + 2] = 128;
@@ -89,23 +78,18 @@ function buildBevelMap(w, h, r, bandPx) {
         continue;
       }
 
-      // 凸面斜角曲線：越靠近邊緣折射角越陡（近似 Snell 定律）
       const t = 1 - inward / band;
-      const f = Math.pow(t, 2.2);
+      const f = Math.pow(t, 2.0);
 
-      // 計算 SDF 往內指向的單位法線 (nx, ny)
       let nx = 0;
       let ny = 0;
       if (qx > 0 && qy > 0 && outLen > 1e-4) {
-        // 圓角區域：沿圓角半徑指向內側圓心
         nx = (-sx * ax) / outLen;
         ny = (-sy * ay) / outLen;
       } else if (qx > qy) {
-        // 左右直邊：水平指向內側
         nx = -sx;
         ny = 0;
       } else {
-        // 上下直邊：垂直指向內側
         nx = 0;
         ny = -sy;
       }
@@ -124,7 +108,7 @@ function buildBevelMap(w, h, r, bandPx) {
 
 let defs = null;
 let uid = 0;
-const attached = new WeakMap(); // el -> { id, w, h, r, kind }
+const attached = new WeakMap();
 
 function getKind(el) {
   return el.classList.contains("glass-pill") ? "pill" : "panel";
@@ -198,7 +182,7 @@ function attachLens(el) {
 
 export function initLensRefraction() {
   if (typeof window === "undefined" || !isChromium()) return;
-  if (defs) return; // 只初始化一次
+  if (defs) return;
 
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("width", "0");
