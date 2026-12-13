@@ -69,10 +69,10 @@ const GlobalStyle = ({ activeStyle }) => (
     }
 
     /* 介面相關微調（僅側欄控制項使用，收據原稿不受影響） */
-    .label-header { display: flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 700; color: #6b7280; text-transform: uppercase; margin-bottom: 0.5rem; }
-    .label-text { display: block; font-size: 0.75rem; font-weight: 600; color: #9ca3af; margin-bottom: 0.1rem; }
-    .input-field { width: 100%; padding: 0.5rem; border: 1px solid rgba(10, 10, 10, 0.12); border-radius: 0.5rem; transition: all; background: rgba(255, 255, 255, 0.72); }
-    .input-field:focus { outline: none; border-color: #10b981; box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.1); }
+    .label-header { display: flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 700; color: #475569; text-transform: uppercase; margin-bottom: 0.5rem; }
+    .label-text { display: block; font-size: 0.75rem; font-weight: 600; color: #64748b; margin-bottom: 0.1rem; }
+    .input-field { width: 100%; padding: 0.5rem; border: 1px solid rgba(255, 255, 255, 0.78); border-radius: 0.625rem; transition: all 0.16s ease; background: rgba(255, 255, 255, 0.58); box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05), 0 0 0 0.5px rgba(15, 23, 42, 0.08); }
+    .input-field:focus { outline: none; background: rgba(255, 255, 255, 0.84); border-color: rgba(255, 255, 255, 0.95); box-shadow: inset 0 1px 1px rgba(15, 23, 42, 0.03), 0 0 0 2px rgba(15, 23, 42, 0.14); }
   `}</style>
 );
 
