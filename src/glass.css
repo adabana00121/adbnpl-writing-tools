@@ -59,36 +59,34 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* ---------- 玻璃本體：近乎全透明＋kube.io 光學邊緣 ---------- */
+/* ---------- 玻璃本體：v22.3 零霧度高透＋3D 圓潤立體光影＋SVG 吃色高光邊 ---------- */
 
 .glass-panel {
   position: relative;
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: rgba(255, 255, 255, 0.04);
   background-image:
-    radial-gradient(85% 40% at 20% 0%, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 66%),
+    radial-gradient(85% 42% at 20% 0%, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0) 65%),
     linear-gradient(
       160deg,
-      rgba(255, 255, 255, 0.1) 0%,
-      rgba(255, 255, 255, 0.01) 46%,
-      rgba(255, 255, 255, 0.06) 100%
+      rgba(255, 255, 255, 0.11) 0%,
+      rgba(255, 255, 255, 0.01) 42%,
+      rgba(15, 23, 42, 0.03) 80%,
+      rgba(255, 255, 255, 0.08) 100%
     );
-  -webkit-backdrop-filter: blur(8px) saturate(1.4) brightness(1.04);
-  backdrop-filter: blur(8px) saturate(1.4) brightness(1.04);
+  -webkit-backdrop-filter: blur(6px) saturate(1.35) brightness(1.03);
+  backdrop-filter: blur(6px) saturate(1.35) brightness(1.03);
   box-shadow:
-    var(--glass-rim),
-    var(--glass-outline),
-    var(--glass-shadow);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.92),
+    inset 1px 0 1px rgba(255, 255, 255, 0.65),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.78),
+    inset 8px 10px 24px -12px rgba(255, 255, 255, 0.52),
+    inset -10px -14px 28px -12px rgba(15, 23, 42, 0.14),
+    0 0 0 0.6px rgba(15, 23, 42, 0.14),
+    0 2px 6px rgba(15, 23, 42, 0.08),
+    0 20px 44px -10px rgba(15, 23, 42, 0.22);
 }
 
-/* Chromium 啟用 kube.io SVG 濾鏡（內含定向吃色高光邊）時，拿掉重複的 CSS 內影與偽邊，畫面更乾淨清透 */
-.has-refraction .glass-panel {
-  background-image: none;
-  box-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.08),
-    0 16px 38px -10px rgba(15, 23, 42, 0.22),
-    0 0 0 0.5px rgba(15, 23, 42, 0.14);
-}
-
+/* Chromium 啟用 SVG 定向吃色高光邊時，停用重複的 CSS ::before 偽邊，保留 3D 圓潤光影 */
 .has-refraction .glass-panel::before,
 .has-refraction .glass-pill::before {
   display: none;
@@ -123,39 +121,40 @@ button.glass-panel {
 }
 
 button.glass-panel:hover {
-  background-color: rgba(255, 255, 255, 0.14);
+  background-color: rgba(255, 255, 255, 0.1);
   transform: translateY(-2px);
   box-shadow:
-    0 2px 4px rgba(15, 23, 42, 0.1),
-    0 22px 44px -10px rgba(15, 23, 42, 0.26),
-    0 0 0 0.5px rgba(15, 23, 42, 0.18);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+    inset 1px 0 1px rgba(255, 255, 255, 0.72),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.82),
+    inset 8px 10px 24px -12px rgba(255, 255, 255, 0.56),
+    inset -10px -14px 28px -12px rgba(15, 23, 42, 0.16),
+    0 0 0 0.6px rgba(15, 23, 42, 0.18),
+    0 4px 10px rgba(15, 23, 42, 0.1),
+    0 24px 50px -10px rgba(15, 23, 42, 0.26);
 }
 
 button.glass-panel:active {
   transform: scale(0.98);
 }
 
-/* 浮在預覽畫布上的縮放膠囊：清澈水滴膠囊 */
+/* 浮在預覽畫布上的縮放膠囊：零霧度圓潤水滴膠囊 */
 .glass-pill {
-  background-color: rgba(255, 255, 255, 0.1);
+  background-color: rgba(255, 255, 255, 0.06);
   background-image:
-    radial-gradient(95% 55% at 22% 0%, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 65%),
+    radial-gradient(95% 55% at 22% 0%, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0) 65%),
     linear-gradient(160deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.01) 55%, rgba(15, 23, 42, 0.04) 100%);
-  -webkit-backdrop-filter: blur(8px) saturate(1.4) brightness(1.05);
-  backdrop-filter: blur(8px) saturate(1.4) brightness(1.05);
+  -webkit-backdrop-filter: blur(6px) saturate(1.35) brightness(1.04);
+  backdrop-filter: blur(6px) saturate(1.35) brightness(1.04);
   border-radius: 9999px;
   box-shadow:
-    var(--glass-rim),
-    var(--glass-outline),
-    var(--glass-shadow-sm);
-}
-
-.has-refraction .glass-pill {
-  background-image: none;
-  box-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.1),
-    0 12px 26px -6px rgba(15, 23, 42, 0.2),
-    0 0 0 0.5px rgba(15, 23, 42, 0.15);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.8),
+    inset 6px 8px 18px -10px rgba(255, 255, 255, 0.5),
+    inset -8px -10px 20px -10px rgba(15, 23, 42, 0.14),
+    0 0 0 0.6px rgba(15, 23, 42, 0.15),
+    0 2px 4px rgba(15, 23, 42, 0.1),
+    0 12px 26px -6px rgba(15, 23, 42, 0.2);
 }
 
 .glass-rose {
