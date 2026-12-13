@@ -1,203 +1,290 @@
 /* ============================================================
-   Liquid Glass 介面材質系統（文手小工具）v8
-   規則：玻璃只用在功能層（側欄、標題列、浮動控制、按鈕列），
+   Liquid Glass 介面材質系統（文手小工具）v20
+   方向：澄澈日光水晶感（Apple iOS 26 風格）
+   規則：玻璃只用在功能層（側欄、首頁面板、浮動膠囊、控制元件），
    絕不用在內容層（預覽畫布與匯出原稿）。匯出節點內沒有任何
    .glass-* 元素，backdrop-filter 永遠不會滲進匯出的 PNG。
-   v2：縮放膠囊加 SVG 折射（Chromium 才有，JS 偵測後才掛上）。
-   v3：大改造——拆實色 hero 與大白卡，標題列改淺色玻璃。
-   v4 教訓：v1–v3 都被評「不怎麼玻璃」，原因是背後幾乎是空白
-   紙色——blur 一片空白還是空白，玻璃沒有東西可折射，看起來就
-   是白卡片。所以背景改成邊界清楚的淡彩色塊場景，面板跟著更透
-   （blur 加強），讓色塊邊緣在玻璃底下被揉模糊、被折射扭曲，
-   玻璃感才成立。玻璃感與極簡紙色本質上互斥，這是取捨不是 bug。
-   v5：她說玻璃不夠剔透、背景不夠好，兩者並存——面板更透、
-   blur 加重、光澤減淡，背景改找漸層材質圖（Pexels Codioful）。
-   v6–v7：她傳參考圖要「更有厚度更剔透」，背景不用鮮豔——
-   厚度靠亮緣＋內側邊緣光＋投影，剔透靠低 tint＋中度 blur，
-   背景退回柔和顆粒漸層，顆粒是給 blur／折射看的。
-   v8：三張參考圖收尾——殼更透（0.15）、亮緣更亮、顆粒加重、
-   面板也加折射（#lg-thick，Chromium 限定）；字區（well／input）
-   維持較不透，分層是 Apple 做法，不是偷懶。
-   v9：她選 B（透鏡折射）＋背景降鮮豔——#lg-thick 噪點位移退役，
-   改 JS 依面板尺寸生成 SDF 位移圖（中心平、邊緣彎，見 utils/
-   lensRefraction.js）；面板 tint 改 alpha 漸層、亮度集中邊緣；
-   背景四色改柔和粉彩、輝光降 alpha、紙紗加厚，顆粒保留（柔和
-   背景更靠顆粒讓折射看得見）。
+   v20 升級重點：
+   - 拿掉霧面米白遮罩與粗顆粒噪點，改為純淨柔焦日光光斑背景，
+     讓光線穿過玻璃時呈現乾淨的折射與通透層次。
+   - 以「微暗外輪廓 + 銳利內高光 + 對角焦散光 + 1px 虹彩色散邊」
+     建立真實玻璃厚度與光學切邊；陰影改為乾淨的中性貼地＋環境陰影。
+   - 移除側欄內部 .glass-header / .glass-tabstrip / .glass-bar 的
+     重複 backdrop-filter，徹底解決雙層霧化發白問題。
+   - .glass-panel 與 .glass-pill 統一由 utils/lensRefraction.js
+     掛載圓角矩形 SDF 法線斜角折射（Chromium 生效，其餘走高透亮退路）。
    ============================================================ */
 
 :root {
-  --paper: #f5f4ee;
-  --ink: #0a0a0a;
-  --glass-tint: rgba(255, 255, 255, 0.15);
-  --glass-tint-strong: rgba(255, 253, 247, 0.35);
-  --glass-border: rgba(255, 255, 255, 0.7);
-  --glass-shadow: 0 16px 40px rgba(31, 38, 135, 0.2), 0 2px 8px rgba(31, 38, 135, 0.1);
-  --glass-shadow-sm: 0 6px 22px rgba(10, 10, 10, 0.16);
-  /* 玻璃邊緣：頂部亮線 + 內側邊緣光 + 底部透光做出厚度 */
-  --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 2px 8px rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(255, 255, 255, 0.55), inset 0 -8px 16px rgba(255, 255, 255, 0.18), inset 1px 0 0 rgba(255, 255, 255, 0.35), inset -1px 0 0 rgba(255, 255, 255, 0.35);
-  /* 斜向光澤 + 頂部高光：三層疊出玻璃的反光 */
-  --glass-sheen: radial-gradient(140px 70px at 16% 0%, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0) 70%), linear-gradient(115deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 28%), linear-gradient(155deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 42%);
+  --paper: #eef2f7;
+  --ink: #0f172a;
+  /* 中性乾淨的懸浮陰影（外緣 0.5px 微暗線 + 貼地陰影 + 柔和環境光擴散） */
+  --glass-outline: 0 0 0 0.5px rgba(15, 23, 42, 0.09);
+  --glass-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    0 12px 32px -6px rgba(15, 23, 42, 0.09),
+    0 28px 56px -18px rgba(15, 23, 42, 0.08);
+  --glass-shadow-sm:
+    0 1px 2px rgba(15, 23, 42, 0.06),
+    0 8px 20px -4px rgba(15, 23, 42, 0.1);
+  /* 玻璃內部光學折射邊緣：左上主光源銳利高光 + 右下透射焦散光 + 內部厚度光 */
+  --glass-rim:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+    inset 1px 0 1px rgba(255, 255, 255, 0.72),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.62),
+    inset -1px 0 1px rgba(255, 255, 255, 0.42),
+    inset 0 14px 28px -16px rgba(255, 255, 255, 0.52),
+    inset 0 -10px 22px -14px rgba(255, 255, 255, 0.28);
+  /* 1px 虹彩色散光學切邊（左上純白主高光，斜向極微冰藍／珍珠紫／晨曦粉折射） */
+  --glass-prism-border: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(219, 234, 254, 0.62) 24%,
+    rgba(255, 255, 255, 0.22) 50%,
+    rgba(243, 232, 255, 0.52) 76%,
+    rgba(255, 255, 255, 0.92) 100%
+  );
 }
 
-/* 場景背景：純 CSS 漸層＋SVG 噪點顆粒，零圖片檔案（push-files
-   不收二進位，圖片只能走 base64 塞 CSS，沒必要）。漸層配色取
-   自 Pexels Codioful 7130491（紫→粉→薄荷→奶油），v9 降鮮豔改柔和粉彩；顆粒是給玻
-   璃看的——顆粒在玻璃外看得見、進玻璃被糊掉，模糊感才成立，
-   平滑漸層糊不糊根本看不出來。淺色紗罩在最上層保住文字對比。 */
+/* 場景背景：純淨日光流體光暈（無粗噪點、無灰霧遮罩）
+   光斑保有清晰但柔和的明暗過渡，讓懸浮水晶玻璃的邊緣斜角折射有純淨光影可吃。 */
 body {
   background-color: var(--paper);
   background-image:
-    linear-gradient(rgba(245, 244, 238, 0.32), rgba(245, 244, 238, 0.32)),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E"),
-    radial-gradient(60rem 42rem at 6% 0%, rgba(124, 58, 237, 0.34) 0%, rgba(124, 58, 237, 0) 60%),
-    radial-gradient(50rem 36rem at 102% 28%, rgba(45, 212, 191, 0.3) 0%, rgba(45, 212, 191, 0) 60%),
-    radial-gradient(48rem 40rem at 16% 102%, rgba(236, 72, 153, 0.28) 0%, rgba(236, 72, 153, 0) 60%),
-    linear-gradient(160deg, #d3c8f2 0%, #f4c9d8 35%, #bfe6d8 68%, #f8eecb 100%);
-  background-blend-mode: normal, overlay, normal, normal, normal, normal;
-  background-size: auto, 240px 240px, cover, cover, cover, cover;
+    radial-gradient(46rem 34rem at 12% 8%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0) 62%),
+    radial-gradient(44rem 36rem at 88% 12%, rgba(165, 216, 255, 0.55) 0%, rgba(165, 216, 255, 0) 62%),
+    radial-gradient(42rem 36rem at 14% 88%, rgba(216, 196, 255, 0.48) 0%, rgba(216, 196, 255, 0) 60%),
+    radial-gradient(46rem 34rem at 84% 86%, rgba(178, 240, 228, 0.46) 0%, rgba(178, 240, 228, 0) 62%),
+    radial-gradient(34rem 28rem at 54% 44%, rgba(255, 222, 235, 0.36) 0%, rgba(255, 222, 235, 0) 64%),
+    linear-gradient(155deg, #f6f9fd 0%, #eaf0f8 46%, #eef4f7 100%);
+  background-size: cover;
   background-position: center;
-  background-repeat: repeat, repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+  background-repeat: no-repeat;
   background-attachment: fixed;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
 }
 
-/* ---------- 玻璃本體：有 backdrop-filter 的只此六種 ---------- */
+/* ---------- 玻璃本體：主面板與浮動膠囊 ---------- */
 
-/* 側邊欄 / 首頁卡片：主玻璃面板。v9（B 方案）：tint 改 alpha 漸層
-   （左上較厚、右下較透，模擬厚度）、亮度集中邊緣（Fresnel 式）；
-   Chromium 上 JS 再掛 SDF 透鏡位移（見 utils/lensRefraction.js），
-   非 Chromium 走這裡的 blur 退路。 */
+/* 首頁卡片 / 工具頁懸浮側邊欄：高透亮水晶玻璃板
+   非 Chromium 走此處 blur(12px) 高透亮退路；Chromium 由 lensRefraction.js
+   動態寫入 blur(5px) + SDF 斜角折射濾鏡。 */
 .glass-panel {
-  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.06) 100%);
-  -webkit-backdrop-filter: blur(10px) saturate(1.6);
-  backdrop-filter: blur(10px) saturate(1.6);
-  border: 1px solid rgba(255, 255, 255, 0.55);
+  position: relative;
+  background-color: rgba(255, 255, 255, 0.18);
+  background-image:
+    radial-gradient(120% 70% at 15% 0%, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.34) 0%,
+      rgba(255, 255, 255, 0.08) 48%,
+      rgba(255, 255, 255, 0.04) 74%,
+      rgba(255, 255, 255, 0.2) 100%
+    );
+  -webkit-backdrop-filter: blur(12px) saturate(1.85) brightness(1.05);
+  backdrop-filter: blur(12px) saturate(1.85) brightness(1.05);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.35),
-    inset 1px 0 0 rgba(255, 255, 255, 0.25),
-    inset -1px 0 0 rgba(255, 255, 255, 0.25),
-    inset 0 0 28px rgba(255, 255, 255, 0.14),
+    var(--glass-rim),
+    var(--glass-outline),
     var(--glass-shadow);
 }
 
-/* 工具標題列：淺色玻璃 + 墨字，工具色只留在圖示小 chip 上。
-   v3 之前是深 indigo，被評「繽紛不透明」後改掉。 */
-.glass-header {
-  background-color: rgba(255, 253, 247, 0.35);
-  background-image: var(--glass-sheen);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  backdrop-filter: blur(16px) saturate(1.4);
-  border-bottom: 1px solid var(--glass-border);
-  box-shadow: var(--glass-rim);
+/* 1px 虹彩色散光學切邊（使用 mask-composite 精準鏤空，不遮擋互動） */
+.glass-panel::before,
+.glass-pill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--glass-prism-border);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
 }
 
-/* 底部下載列：較不透明的玻璃，確保按鈕對比 */
-.glass-bar {
-  background-color: var(--glass-tint-strong);
-  background-image: var(--glass-sheen);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  backdrop-filter: blur(16px) saturate(1.4);
-  border-top: 1px solid var(--glass-border);
-  box-shadow: var(--glass-rim);
+/* 可點擊的玻璃面板（首頁工具按鈕）：加入微浮起與高光反饋 */
+button.glass-panel {
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s ease,
+    background-color 0.22s ease;
 }
 
-/* 分頁籤列：與 glass-bar 同材質，改為底邊細線（位於側欄頂部） */
-.glass-tabstrip {
-  background-color: var(--glass-tint-strong);
-  background-image: var(--glass-sheen);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  backdrop-filter: blur(16px) saturate(1.4);
-  border-bottom: 1px solid var(--glass-border);
-  box-shadow: var(--glass-rim);
+button.glass-panel:hover {
+  background-color: rgba(255, 255, 255, 0.28);
+  transform: translateY(-2px);
+  box-shadow:
+    var(--glass-rim),
+    0 0 0 0.5px rgba(15, 23, 42, 0.11),
+    0 2px 4px rgba(15, 23, 42, 0.06),
+    0 18px 38px -8px rgba(15, 23, 42, 0.13);
 }
 
-/* 浮在預覽上的縮放膠囊：效果最明顯的一塊，內容會從底下捲過。
-   最透明 + 最強邊緣，Chromium 再加折射（見 .has-refraction）。 */
+button.glass-panel:active {
+  transform: scale(0.98);
+}
+
+/* 浮在預覽畫布上的縮放膠囊：最澄澈的水滴感膠囊
+   Chromium 由 lensRefraction.js 自動掛載膠囊 SDF 透鏡折射。 */
 .glass-pill {
-  background-color: rgba(255, 253, 247, 0.2);
-  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 38%);
-  -webkit-backdrop-filter: blur(12px) saturate(1.8);
-  backdrop-filter: blur(12px) saturate(1.8);
-  border: 1px solid rgba(255, 255, 255, 0.7);
+  background-color: rgba(255, 255, 255, 0.24);
+  background-image:
+    radial-gradient(120% 90% at 20% 0%, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.05) 55%, rgba(255, 255, 255, 0.18) 100%);
+  -webkit-backdrop-filter: blur(10px) saturate(1.9) brightness(1.06);
+  backdrop-filter: blur(10px) saturate(1.9) brightness(1.06);
   border-radius: 9999px;
   box-shadow:
     var(--glass-rim),
-    0 0 0 1px rgba(10, 10, 10, 0.04),
+    var(--glass-outline),
     var(--glass-shadow-sm);
 }
 
-/* 贊助按鈕：玫瑰色玻璃，粉字維持對比 */
+/* 贊助按鈕保留類別（若後續使用） */
 .glass-rose {
-  background-color: rgba(255, 241, 242, 0.55);
-  background-image: var(--glass-sheen);
-  -webkit-backdrop-filter: blur(12px) saturate(1.5);
-  backdrop-filter: blur(12px) saturate(1.5);
-  border: 1px solid rgba(251, 113, 133, 0.3);
+  position: relative;
+  background-color: rgba(255, 241, 242, 0.45);
+  background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.45), rgba(255, 228, 230, 0.12));
+  -webkit-backdrop-filter: blur(12px) saturate(1.7);
+  backdrop-filter: blur(12px) saturate(1.7);
+  border: 1px solid rgba(251, 113, 133, 0.28);
   box-shadow: var(--glass-rim), var(--glass-shadow-sm);
 }
 
-/* 折射：只有 Chromium 能把 url() 濾鏡用在 backdrop-filter 上。
-   JS 偵測到 Chromium 才在 <html> 加 .has-refraction，其他瀏覽器
-   永遠看不到這條規則，blur 退路不受影響。#lg-refract（膠囊）
-   由 PreviewCanvas 內的 <svg> 提供。面板的透鏡折射（v9）改由
-   utils/lensRefraction.js 逐面板生成、寫 inline style，不走這裡。 */
-.has-refraction .glass-pill {
-  -webkit-backdrop-filter: url(#lg-refract);
-  backdrop-filter: url(#lg-refract);
+/* ---------- 側欄內部分區：不重複疊 backdrop-filter ---------- */
+
+/* 側邊欄標題列：位於 .glass-panel 內，改用極細光學分隔線取代雙層 blur */
+.glass-header {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.06) 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.045);
 }
 
-/* ---------- 玻璃上的元件：不疊 backdrop-filter ---------- */
+/* 分頁籤列：與側欄一體化，僅保留清透底洗與光學分隔線 */
+.glass-tabstrip {
+  background: rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.04);
+}
 
-/* 面板內的淺盒（QR 設定、分頁資訊、收據項目）：半透明 + 細邊，不再加 blur */
+/* 底部下載列：微提亮以保住主按鈕對比，不疊第二層 blur */
+.glass-bar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.34) 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 -1px 0 rgba(15, 23, 42, 0.04);
+}
+
+/* ---------- 玻璃上的元件：清透分層 ---------- */
+
+/* 水晶圓徽（首頁圖示底）：像一顆凝在玻璃上的水珠 */
+.glass-orb {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.28) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.95),
+    inset 0 -2px 4px rgba(15, 23, 42, 0.04),
+    0 4px 12px rgba(15, 23, 42, 0.06),
+    0 0 0 0.5px rgba(15, 23, 42, 0.05);
+}
+
+/* 面板內的淺盒（QR 設定、分頁資訊、收據項目、首頁連結膠囊） */
 .glass-well {
-  background: rgba(255, 255, 255, 0.45);
-  border: 1px solid rgba(10, 10, 10, 0.06);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.28) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 3px rgba(15, 23, 42, 0.04),
+    0 0 0 0.5px rgba(15, 23, 42, 0.05);
 }
 
 /* 分段控制器容器（比例、字體、對齊、語言切換） */
 .glass-segment {
-  background: rgba(10, 10, 10, 0.05);
-  box-shadow: inset 0 1px 3px rgba(10, 10, 10, 0.08);
+  background: rgba(15, 23, 42, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow:
+    inset 0 1px 2px rgba(15, 23, 42, 0.07),
+    0 1px 0 rgba(255, 255, 255, 0.7);
 }
 
-/* 輸入框：半透明白底，focus 樣式沿用各元件原有的 Tailwind ring */
+/* 輸入框：清澈微凹玻璃槽，兼顧文字清晰與質感 */
 .glass-input {
-  background: rgba(255, 255, 255, 0.65);
-  border: 1px solid rgba(10, 10, 10, 0.12);
+  background: rgba(255, 255, 255, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    inset 0 1px 2px rgba(15, 23, 42, 0.05),
+    0 0 0 0.5px rgba(15, 23, 42, 0.08);
+  transition: background-color 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 }
 
-/* 實色主按鈕蓋在玻璃上：加頂部高光，看起來是被光照著的實體 */
+.glass-input:focus {
+  background: rgba(255, 255, 255, 0.82);
+  border-color: rgba(255, 255, 255, 0.95);
+  box-shadow:
+    inset 0 1px 1px rgba(15, 23, 42, 0.03),
+    0 0 0 2px rgba(15, 23, 42, 0.14);
+}
+
+/* 實色主按鈕蓋在玻璃上：曜石黑液態實體感 */
 .glass-btn-solid {
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.88) 0%, rgba(15, 23, 42, 0.94) 100%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.08),
-    0 6px 16px rgba(10, 10, 10, 0.18);
-  transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
+    inset 0 -1px 0 rgba(0, 0, 0, 0.2),
+    0 6px 18px -4px rgba(15, 23, 42, 0.3),
+    0 1px 2px rgba(15, 23, 42, 0.15);
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+.glass-btn-solid:hover {
+  filter: brightness(1.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.2),
+    0 10px 24px -6px rgba(15, 23, 42, 0.36);
 }
 
 .glass-btn-solid:active {
   transform: scale(0.98);
-  filter: brightness(1.06);
+  filter: brightness(1.02);
 }
 
-/* 玻璃上的次要按鈕（首頁工具卡、頁籤）：按壓有液態回饋 */
+/* 玻璃上的次要按鈕（頁籤、連結膠囊、工具按鈕）：液態按壓回饋 */
 .glass-btn {
-  transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    transform 0.15s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.18s ease,
+    box-shadow 0.18s ease,
+    color 0.15s ease;
 }
 
 .glass-btn:active {
-  transform: scale(0.97);
+  transform: scale(0.96);
 }
 
-/* 預覽區桌面：暖灰，襯紙色介面；匯出內容不受影響 */
+/* 預覽區桌面：改為透明流光舞台，讓懸浮側欄與縮放膠囊自然折射背景光暈；
+   匯出節點位於 previewRef 內，完全不受此背景影響。 */
 .preview-desk {
-  background: #e8e6e0;
+  background: radial-gradient(
+    circle at 50% 45%,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0) 72%
+  );
 }
 
 @media (prefers-reduced-motion: reduce) {
+  button.glass-panel,
   .glass-btn-solid,
-  .glass-btn {
+  .glass-btn,
+  .glass-input {
     transition: none;
   }
 }
