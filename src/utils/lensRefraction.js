@@ -1,28 +1,28 @@
-// 光學斜角透鏡折射引擎（v20.1：高透亮水晶玻璃）
-// 原理：以圓角矩形 SDF 的解析梯度（表面法線）計算邊緣凸面斜角（bevel）折射，
-// 中心區域完全不位移以維持文字清晰，只在邊緣窄帶內產生明顯的光學彎折。
-// 降低 blur 至 2.5px / 1.5px，讓背景色彩與邊緣折射清晰可見，不糊成白卡。
+// 光學斜角透鏡折射引擎（v21：WWDC25 / 水滴零霧度水晶玻璃）
+// 核心關鍵：真正的 Liquid Glass 中心是「零模糊（blur 0px）」的純淨透明，
+// 靠邊緣陡峭的凸面斜角（bevel）把背景線條與光影強烈彎折、壓縮，
+// 才會出現水滴／水晶的剔透立體感，而不是磨砂白霧。
 
 const PROFILES = {
   panel: {
-    band: 28, // 邊緣光學斜角寬度 px
-    scale: 44, // 強化邊緣折射彎曲度，讓水晶厚度感一眼可見
-    blur: 2.5, // 極低霧度：維持清澈透明感
-    saturate: 1.75,
-    brightness: 1.03,
-    contrast: 1.02,
+    band: 36, // 邊緣折射斜角寬度 px（夠寬才能看清線條在玻璃邊緣彎折）
+    scale: 72, // 強光學彎折，模擬厚實玻璃倒角
+    blur: 0, // 零霧度！純淨水晶不磨砂
+    saturate: 1.25,
+    brightness: 1.02,
+    contrast: 1.03,
   },
   pill: {
-    band: 16,
-    scale: 32,
-    blur: 1.5,
-    saturate: 1.85,
-    brightness: 1.04,
-    contrast: 1.03,
+    band: 20,
+    scale: 52,
+    blur: 0,
+    saturate: 1.3,
+    brightness: 1.03,
+    contrast: 1.04,
   },
 };
 
-const MAX_PIXELS = 220000;
+const MAX_PIXELS = 240000;
 
 function isChromium() {
   const brands = navigator.userAgentData?.brands || [];
@@ -78,8 +78,9 @@ function buildBevelMap(w, h, r, bandPx) {
         continue;
       }
 
+      // 陡峭凸面曲線：模擬球面／圓角倒角越靠邊緣折射率越劇烈
       const t = 1 - inward / band;
-      const f = Math.pow(t, 2.0);
+      const f = Math.pow(t, 2.4);
 
       let nx = 0;
       let ny = 0;
@@ -173,7 +174,8 @@ function attachLens(el) {
   filter.appendChild(disp);
   defs.appendChild(filter);
 
-  const chain = `blur(${profile.blur}px) url(#${id}) saturate(${profile.saturate}) brightness(${profile.brightness}) contrast(${profile.contrast})`;
+  const blurPart = profile.blur > 0 ? `blur(${profile.blur}px) ` : "";
+  const chain = `${blurPart}url(#${id}) saturate(${profile.saturate}) brightness(${profile.brightness}) contrast(${profile.contrast})`;
   el.style.webkitBackdropFilter = chain;
   el.style.backdropFilter = chain;
 
