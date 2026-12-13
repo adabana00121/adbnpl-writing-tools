@@ -1,20 +1,24 @@
-// 光學斜角透鏡折射引擎（v21.1：純 SVG 向量位移圖，修正 Chrome PNG feImage 失效問題）
-// 實測發現：Chromium 的 backdrop-filter: url(#filter) 合成器會靜默忽略
-// data:image/png 的 feImage，導致邊緣完全沒有折射；改用 data:image/svg+xml
-// 向量漸層位移圖＋feGaussianBlur 平滑後，Chrome 即可穩定呈現真實的邊緣彎折。
+// 光學斜角透鏡折射引擎（v21.2：單調凸面斜角折射，修正邊緣雙重線條 bug）
+// 關鍵數學修正：
+// 1. 舊版 scale (80) > band (40) 導致位移函數導數小於零，空間在邊緣「折疊」，
+//    同一條背景網格線會被重複採樣兩次（玻璃內出現兩條平行線）。
+//    將 scale 嚴格限制在 band 之下（panel: band 44 / scale 36），保證導數恆正，
+//    線條只會平滑彎折、絕不分裂成兩條。
+// 2. 修正法線方向為凸透鏡放大（左上 255→128、右下 128→0），避免把面板外線條
+//    拉進邊緣造成重影，四個圓角處呈現連續平滑的弧形彎曲。
 
 const PROFILES = {
   panel: {
-    band: 40, // 邊緣折射斜角寬度 px
-    scale: 80, // 光學彎折強度
+    band: 44, // 邊緣折射斜角寬度 px
+    scale: 36, // 嚴格小於 band，保證單調不折疊（無重影雙線）
     blur: 0, // 零霧度，維持水晶清澈感
     saturate: 1.25,
     brightness: 1.02,
     contrast: 1.03,
   },
   pill: {
-    band: 22,
-    scale: 56,
+    band: 24,
+    scale: 20,
     blur: 0,
     saturate: 1.3,
     brightness: 1.03,
@@ -30,38 +34,31 @@ function isChromium() {
   );
 }
 
-/**
- * 以純 SVG 向量漸層生成平滑凸面斜角位移圖（中心 128,128 = 零位移，
- * 越靠近四邊呈二次曲線加速彎折，並透過 plus-lighter 合成 X/Y 向量）。
- */
 function buildSvgBevelMap(w, h, r, bandPx) {
-  const bandX = Math.min(bandPx, w * 0.42);
-  const bandY = Math.min(bandPx, h * 0.42);
+  const bx = Math.min(bandPx, w * 0.4);
+  const by = Math.min(bandPx, h * 0.4);
   const pct = (px, total) => ((px / total) * 100).toFixed(2);
 
   const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
   <defs>
     <linearGradient id="gx" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="rgb(0,0,0)"/>
-      <stop offset="${pct(bandX * 0.25, w)}%" stop-color="rgb(52,0,0)"/>
-      <stop offset="${pct(bandX * 0.58, w)}%" stop-color="rgb(100,0,0)"/>
-      <stop offset="${pct(bandX, w)}%" stop-color="rgb(128,0,0)"/>
-      <stop offset="${pct(w - bandX, w)}%" stop-color="rgb(128,0,0)"/>
-      <stop offset="${pct(w - bandX * 0.58, w)}%" stop-color="rgb(156,0,0)"/>
-      <stop offset="${pct(w - bandX * 0.25, w)}%" stop-color="rgb(204,0,0)"/>
-      <stop offset="100%" stop-color="rgb(255,0,0)"/>
+      <stop offset="0%" stop-color="rgb(255,0,0)"/>
+      <stop offset="${pct(bx * 0.35, w)}%" stop-color="rgb(185,0,0)"/>
+      <stop offset="${pct(bx, w)}%" stop-color="rgb(128,0,0)"/>
+      <stop offset="${pct(w - bx, w)}%" stop-color="rgb(128,0,0)"/>
+      <stop offset="${pct(w - bx * 0.35, w)}%" stop-color="rgb(71,0,0)"/>
+      <stop offset="100%" stop-color="rgb(0,0,0)"/>
     </linearGradient>
     <linearGradient id="gy" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="rgb(0,0,0)"/>
-      <stop offset="${pct(bandY * 0.25, h)}%" stop-color="rgb(0,52,0)"/>
-      <stop offset="${pct(bandY * 0.58, h)}%" stop-color="rgb(0,100,0)"/>
-      <stop offset="${pct(bandY, h)}%" stop-color="rgb(0,128,0)"/>
-      <stop offset="${pct(h - bandY, h)}%" stop-color="rgb(0,128,0)"/>
-      <stop offset="${pct(h - bandY * 0.58, h)}%" stop-color="rgb(0,156,0)"/>
-      <stop offset="${pct(h - bandY * 0.25, h)}%" stop-color="rgb(0,204,0)"/>
-      <stop offset="100%" stop-color="rgb(0,255,0)"/>
+      <stop offset="0%" stop-color="rgb(0,255,0)"/>
+      <stop offset="${pct(by * 0.35, h)}%" stop-color="rgb(0,185,0)"/>
+      <stop offset="${pct(by, h)}%" stop-color="rgb(0,128,0)"/>
+      <stop offset="${pct(h - by, h)}%" stop-color="rgb(0,128,0)"/>
+      <stop offset="${pct(h - by * 0.35, h)}%" stop-color="rgb(0,71,0)"/>
+      <stop offset="100%" stop-color="rgb(0,0,0)"/>
     </linearGradient>
   </defs>
+  <rect width="${w}" height="${h}" fill="rgb(128,128,128)"/>
   <rect width="${w}" height="${h}" rx="${r}" fill="rgb(0,0,128)"/>
   <rect width="${w}" height="${h}" rx="${r}" fill="url(#gx)" style="mix-blend-mode: plus-lighter"/>
   <rect width="${w}" height="${h}" rx="${r}" fill="url(#gy)" style="mix-blend-mode: plus-lighter"/>
@@ -128,7 +125,7 @@ function attachLens(el) {
 
   const blurMap = document.createElementNS(SVGNS, "feGaussianBlur");
   blurMap.setAttribute("in", "mapRaw");
-  blurMap.setAttribute("stdDeviation", kind === "pill" ? "3" : "5");
+  blurMap.setAttribute("stdDeviation", kind === "pill" ? "4" : "6");
   blurMap.setAttribute("result", "map");
 
   const disp = document.createElementNS(SVGNS, "feDisplacementMap");
