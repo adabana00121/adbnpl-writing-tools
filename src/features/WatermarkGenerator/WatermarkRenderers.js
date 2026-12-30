@@ -48,7 +48,7 @@ const WatermarkOverlay = ({ settings, theme }) => {
 const SITE_TITLE_FONT = '"Noto Serif TC", "Songti TC", "PMingLiU", "New York", "Times New Roman", serif';
 const SITE_MONO_FONT = '"JetBrains Mono", "Noto Sans TC", monospace';
 const SITE_INK = "#0A0A0A";
-const SITE_ACCENT = "#059669"; // 正式站預設 accent（emerald）
+const SITE_ACCENT = "#496836"; // 正式站改版後的綠色 accent
 // 頁尾線左右內縮 36，對齊標頭雙線（標頭左右 padding 36）；上面那條雙線是 v16 原樣，不動。
 const SITE_RULE_INSET = 36;
 
