@@ -11,9 +11,6 @@ import {
 /**
  * 外觀面板組件 - 處理版面比例、配色主題、字體風格、大小、行距和對齊方式
  */
-// 網站風主題的按鈕圖示：正式站的大頭貼（謊花 Logo 樹）
-const SITE_AVATAR_URL = "https://adabanipal.com/adbn-logo.png";
-
 const StylePanel = ({
     aspectRatio,
     setAspectRatio,
@@ -98,40 +95,51 @@ const StylePanel = ({
                 </label>
                 <div className="grid grid-cols-4 gap-2">
                     {[
-                        { id: "light", color: "bg-white border-gray-200" },
-                        { id: "sepia", color: "bg-[#f4ecd8] border-[#dccfc0]" },
-                        { id: "dark", color: "bg-gray-800 border-gray-700" },
+                        { id: "light", label: "淺色", color: "bg-white border-gray-200" },
+                        { id: "sepia", label: "暖紙", color: "bg-[#f4ecd8] border-[#dccfc0]" },
+                        { id: "dark", label: "深色", color: "bg-gray-800 border-gray-700" },
                         {
                             id: "site",
-                            color: "bg-[#F5F4EE]",
-                            avatar: true,
+                            label: "網站風",
+                            color: "bg-[#F5F4EE] border-[#0A0A0A]",
+                            isSite: true,
                         },
                     ].map((t) => (
                         <button
                             key={t.id}
                             onClick={() => setTheme(t.id)}
-                            className={`h-12 rounded-lg ${t.avatar ? "border-0" : "border-2"} relative overflow-hidden flex items-center justify-center transition-all ${t.color
+                            title={t.label}
+                            aria-label={t.label}
+                            aria-pressed={theme === t.id}
+                            className={`h-12 rounded-lg border-2 relative overflow-hidden flex items-center justify-center transition-all ${t.color
                                 } ${theme === t.id
-                                    ? "ring-2 ring-gray-900"
+                                    ? t.isSite
+                                        ? "ring-2 ring-gray-900 ring-offset-1"
+                                        : "ring-2 ring-gray-900"
                                     : ""
                                 }`}
                         >
-                            {t.avatar && (
-                                // 大頭貼滿版：object-cover 置中裁切，樹臉在圖正中央，切不到臉
-                                <img
-                                    src={SITE_AVATAR_URL}
-                                    alt="網站風"
-                                    className="absolute inset-0 w-full h-full object-cover"
-                                    onError={(e) => {
-                                        e.currentTarget.style.display = "none";
-                                    }}
-                                />
+                            {t.isSite && (
+                                <>
+                                    <span className="absolute top-0 inset-x-0 h-1.5 bg-[#496836]" />
+                                    <span
+                                        className="relative z-10 mt-1 text-xs font-bold tracking-widest text-[#0A0A0A]"
+                                        style={{
+                                            fontFamily:
+                                                '"Noto Serif TC", "Songti TC", "PMingLiU", "New York", "Times New Roman", serif',
+                                        }}
+                                    >
+                                        謊花
+                                    </span>
+                                </>
                             )}
                             {theme === t.id && (
                                 <span
-                                    className={`${t.avatar ? "absolute right-1.5 bottom-1.5" : "relative"} z-10 w-2 h-2 rounded-full ${t.id === "light" || t.id === "sepia" || t.id === "site"
-                                            ? "bg-gray-900"
-                                            : "bg-white"
+                                    className={`${t.isSite ? "absolute right-1.5 bottom-1.5 w-1.5 h-1.5 bg-[#496836]" : "relative w-2 h-2"} z-10 rounded-full ${t.isSite
+                                            ? ""
+                                            : t.id === "light" || t.id === "sepia"
+                                                ? "bg-gray-900"
+                                                : "bg-white"
                                         }`}
                                 />
                             )}

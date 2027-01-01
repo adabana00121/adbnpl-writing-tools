@@ -8,15 +8,15 @@
 
 ## 功能一覽
 
-### 1. 文手排版助手
+### 1. 排版助手
 - 支援貼上純文字或匯入 `.txt` / `.docx` 檔案
 - 支援 `9:16`、`3:4`、`4:5`、`1:1` 多種社群平台比例與自動分頁
-- 內建多款主題與字體（含丸子圓體、黑體、明體），支援標註與分隔線排版
-- 可自訂防盜浮水印（滿版／置中／角落）與 QR Code 導流
+- 內建多款配色主題（含網站風特別版）與字體（丸子圓體、黑體、宋體），支援粗體／斜體編輯
+- 可自訂防盜浮水印（全版／中央／角落，預設為「禁止轉載．改作．營利」）與 QR Code 導流
 - 支援單頁 PNG 下載與全集 ZIP 一鍵打包
 
 ### 2. 收據產生器
-- 提供美式點單（Guest Check）、復古、現代、廢土終端機等多款風格
+- 提供經典單據（Guest Check）、古典手寫、極簡現代、賽博廢土等多款風格
 - 支援繁中／英文切換、自訂明細金額與委託備註
 - 匯出高解析 PNG，方便作為委託交付或作品紀錄
 
@@ -38,5 +38,6 @@ Windows 使用者也可直接雙擊專案內的 `啟動工具.bat`。
 **謊花** — Z 世代佛系文手，有在接委託，原創努力中。
 
 - 個人網站：[adabanipal.com](https://adabanipal.com)
+- 電子信箱：[contact@adabanipal.com](mailto:contact@adabanipal.com)
 - 噗浪：[plurk.com/adabana00121](https://www.plurk.com/adabana00121)
 - Threads：[@adabanipal.library](https://www.threads.net/@adabanipal.library)
