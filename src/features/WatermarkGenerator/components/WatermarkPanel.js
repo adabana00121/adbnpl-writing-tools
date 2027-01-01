@@ -1,5 +1,6 @@
 import React from "react";
 import { Grid3X3, Stamp, Image as ImageIcon } from "lucide-react";
+import { DEFAULT_WATERMARK_TEXT } from "../config";
 
 /**
  * 防盜浮水印面板組件 - 處理浮水印文字、模式和透明度設置
@@ -35,10 +36,10 @@ const WatermarkPanel = ({
                 </div>
                 <div className="mt-1 text-right">
                     <button
-                        onClick={() => setWatermarkText("禁止轉載")}
+                        onClick={() => setWatermarkText(DEFAULT_WATERMARK_TEXT)}
                         className="text-[10px] text-gray-400 hover:text-gray-900"
                     >
-                        重設為「禁止轉載」
+                        重設為「{DEFAULT_WATERMARK_TEXT}」
                     </button>
                 </div>
             </div>

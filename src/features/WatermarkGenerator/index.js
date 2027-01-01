@@ -54,6 +54,7 @@ import {
   QR_COLORS,
   FONT_STYLES,
   DEFAULT_INSTRUCTION,
+  DEFAULT_WATERMARK_TEXT,
 } from "./config";
 import { WatermarkCard } from "./WatermarkRenderers";
 
@@ -102,7 +103,7 @@ const WatermarkGenerator = ({ globalAuthor, onBack }) => {
 
   const [watermarkType, setWatermarkType] = useState("grid");
   const [watermarkOpacity, setWatermarkOpacity] = useState(0.15);
-  const [watermarkText, setWatermarkText] = useState("禁止轉載");
+  const [watermarkText, setWatermarkText] = useState(DEFAULT_WATERMARK_TEXT);
 
   const [showQrCode, setShowQrCode] = useState(false);
   const [qrCodeContent, setQrCodeContent] = useState(
