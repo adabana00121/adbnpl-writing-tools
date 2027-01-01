@@ -11,7 +11,7 @@
 ### 1. 排版助手
 - 支援貼上純文字或匯入 `.txt` / `.docx` 檔案
 - 支援 `9:16`、`3:4`、`4:5`、`1:1` 多種社群平台比例與自動分頁
-- 內建多款配色主題（含網站風特別版）與字體（丸子圓體、黑體、宋體），支援粗體／斜體編輯
+- 內建多款配色主題（含網站風特別版）與字體（馬路口圓體、黑體、宋體），支援粗體／斜體編輯
 - 可自訂防盜浮水印（全版／中央／角落，預設為「禁止轉載．改作．營利」）與 QR Code 導流
 - 支援單頁 PNG 下載與全集 ZIP 一鍵打包
 
@@ -30,6 +30,12 @@ npm start
 ```
 
 Windows 使用者也可直接雙擊專案內的 `啟動工具.bat`。
+
+---
+
+## 字型與授權
+
+- **馬路口圓體（Maruko Gothic）**：專案內建之圓體（[max32002/maruko-gothic](https://github.com/max32002/maruko-gothic)），基於 [Zen Maru Gothic](https://github.com/googlefonts/zen-marugothic)（Copyright 2021 The Zen Maru Gothic Project Authors）改作，依 [SIL Open Font License 1.1](public/fonts/SIL_Open_Font_License_1.1.txt) 授權釋出，可免費商用。
 
 ---
 
